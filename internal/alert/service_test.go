@@ -98,6 +98,8 @@ func (e *env) start(r Rules) {
 	}
 	e.stop = func() { cancel(); e.alert.Wait() }
 	e.t.Cleanup(e.stop)
+	// Starting evaluates once in the background; let it finish, so a test's own changes are not overwritten by it.
+	eventually(e.t, "the first evaluation", func() bool { return e.alert.Attention() != nil })
 }
 
 func (e *env) channel(url string) int64 {
