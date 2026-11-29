@@ -130,13 +130,17 @@ func serve(ctx context.Context, stop context.CancelFunc, cfg config.Config, log 
 	alerts := alert.New(alert.Config{Store: st, Box: box, Hub: hub, System: sampler.Snapshot,
 		Security: func() alert.SecurityState { return securityState(limiter) }, Deps: alert.DefaultDeps(), Log: log})
 
+	ui := web.Dist()
+	if !api.UIBuilt(ui) {
+		log.Warn(api.UIMissing)
+	}
 	server := &api.Server{
 		Log:            log,
 		Store:          st,
 		Sessions:       &auth.Sessions{Store: st, Secure: cfg.SecureCookies, Now: time.Now},
 		Limiter:        limiter,
 		Config:         cfg,
-		UI:             web.Dist(),
+		UI:             ui,
 		Version:        version,
 		Registry:       reg,
 		Box:            box,

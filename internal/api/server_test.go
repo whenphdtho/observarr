@@ -304,6 +304,24 @@ func TestUIRoutes(t *testing.T) {
 	}
 }
 
+// A binary built without its web UI says so, on the page, instead of a blank or a 404.
+func TestUIMissing(t *testing.T) {
+	c := newServer(t, config.Config{}, func(s *Server) { s.UI = fstest.MapFS{".gitkeep": {}} })
+	if UIBuilt(c.srv.UI) {
+		t.Fatal("an empty build counts as built")
+	}
+	resp, err := c.http.Get(c.base + "/")
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, _ := io.ReadAll(resp.Body)
+	resp.Body.Close()
+	if resp.StatusCode != 503 || !strings.HasPrefix(resp.Header.Get("Content-Type"), "text/plain") ||
+		string(body) != UIMissing+".\n" {
+		t.Fatalf("GET / without a UI = %d %q %q", resp.StatusCode, resp.Header.Get("Content-Type"), body)
+	}
+}
+
 func TestPanicIsRecovered(t *testing.T) {
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	h := recoverPanics(log, http.HandlerFunc(func(http.ResponseWriter, *http.Request) { panic("boom") }))

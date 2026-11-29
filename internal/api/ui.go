@@ -10,6 +10,16 @@ import (
 	"strings"
 )
 
+// UIMissing says what a binary built without its web UI lacks, and how to build one with it: `go build` alone
+// embeds no UI.
+const UIMissing = "The web UI was not built into this binary: build Observarr with make build, which builds the UI first"
+
+// UIBuilt reports whether ui has the web app's page.
+func UIBuilt(ui fs.FS) bool {
+	fi, err := fs.Stat(ui, "index.html")
+	return err == nil && fi.Mode().IsRegular()
+}
+
 // precompressed are the copies the web build writes next to its assets (web/precompress.js), best first.
 var precompressed = []struct{ coding, ext string }{{"br", ".br"}, {"gzip", ".gz"}}
 
@@ -51,7 +61,10 @@ func (s *Server) ui() http.Handler {
 		}
 		index, err := fs.ReadFile(s.UI, "index.html")
 		if err != nil {
-			writeError(w, http.StatusServiceUnavailable, "web UI is not built: run 'make ui'")
+			w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+			w.Header().Set("Cache-Control", "no-cache")
+			w.WriteHeader(http.StatusServiceUnavailable)
+			io.WriteString(w, UIMissing+".\n")
 			return
 		}
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
