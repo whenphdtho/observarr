@@ -13,7 +13,6 @@ import (
 	"strings"
 	"sync"
 	"testing"
-	"time"
 
 	"observarr/internal/adapter"
 	"observarr/internal/collect"
@@ -106,6 +105,7 @@ func TestDiscoveryRoutesNeedSessionAndCSRF(t *testing.T) {
 }
 
 func TestDiscoveryState(t *testing.T) {
+	t.Parallel()
 	sources := func(e *servicesEnv) map[string]any {
 		code, data, _ := e.do("GET", "/api/discovery", "", nil)
 		if code != 200 {
@@ -467,7 +467,7 @@ func TestDiscoverLocalListsWithoutContactingThenAdds(t *testing.T) {
 		Labels: map[string]string{"observarr.type": "fake", "observarr.url": appURL}})
 	f.mu.Unlock()
 	f.events <- collect.Event{Name: "found", Action: "start"}
-	eventuallyWithin(t, 10*time.Second, "both containers in the list", func() bool {
+	eventually(t, "both containers in the list", func() bool {
 		return len(e.srv.System.Snapshot().Containers) == 2
 	})
 	audits := len(e.auditRows())

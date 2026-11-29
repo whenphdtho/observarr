@@ -56,8 +56,8 @@ type Service struct {
 
 // Item is one thing that needs attention now, as the UI lists it: every condition of every rule, before any
 // debounce, whether its alert is switched on or not. Value is the figure that sums it up, if it has one. Firing
-// tells whether it is an alert firing now; Since is when the condition began, known once it fires. MutedUntil is
-// set while the user has it muted: it then sends nothing and is not to be counted.
+// tells whether it is an alert firing now; Since is when the condition began, known once it fires and left out
+// before. MutedUntil is set while the user has it muted: it then sends nothing and is not to be counted.
 type Item struct {
 	Key      string   `json:"key"`
 	Rule     Rule     `json:"rule"`
@@ -72,7 +72,7 @@ type Item struct {
 	Firing   bool     `json:"firing"`
 	// MutedUntil is when its mute ends; left out when it is not muted.
 	MutedUntil time.Time `json:"mutedUntil,omitzero"`
-	Since      time.Time `json:"since"`
+	Since      time.Time `json:"since,omitzero"`
 }
 
 // New returns a Service; Start starts it.
@@ -209,9 +209,15 @@ func (s *Service) evaluate(ctx context.Context) {
 	if s.cfg.Security != nil {
 		in.Security = s.cfg.Security()
 	}
-	services := make(map[int64]bool, len(in.Services))
-	for _, svc := range in.Services {
-		services[svc.ID] = true
+	// Before the saved services are in the hub, a service missing from it may not be loaded yet: nil, none is
+	// taken for removed.
+	loaded := s.cfg.Hub.Loaded()
+	var services map[int64]bool
+	if loaded {
+		services = make(map[int64]bool, len(in.Services))
+		for _, svc := range in.Services {
+			services[svc.ID] = true
+		}
 	}
 
 	s.mu.Lock()
@@ -219,7 +225,7 @@ func (s *Service) evaluate(ctx context.Context) {
 	// Every rule is evaluated for the attention list; the engine gets the ones switched on.
 	all, known := Evaluate(in, r.everyRule())
 	conds := slices.DeleteFunc(slices.Clone(all), func(c Condition) bool { return !r.on(c.Rule) })
-	ended, forgotten := s.settleMutes(now, all, known)
+	ended, forgotten := s.settleMutes(now, all, known, loaded)
 	s.engine.Muted = make(map[string]bool, len(s.mutes))
 	for key := range s.mutes {
 		s.engine.Muted[key] = true

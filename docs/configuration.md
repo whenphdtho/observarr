@@ -257,8 +257,9 @@ a message when something needs attention, even while nobody has Observarr open.
   problem stays listed, dimmed, with when its mute ends, but sends nothing and is not counted in the title, the
   tab or the bell. The mute ends on its own at its time (a problem still there is reported once more), when the
   problem has been over for a minute (no "resolved" is sent; one that comes back sooner stays muted) or when it
-  gets worse. Mutes survive a restart, at most 500 are kept, and they
-  are in no settings file.
+  gets worse. Unmuting by hand sends nothing for a problem that was reported before its mute; one muted before it
+  was reported is sent once it has lasted its time. Mutes survive a restart, at most 500 are kept, and they are
+  in no settings file.
 - **When:** the rules are checked on every change and every 30 s. A problem is sent once it has lasted its time
   (a minute for health warnings, five for storage and downloads), and again when it is over (after a minute
   without it). Optionally, alerts still firing are sent again after a few hours. Each channel takes at most

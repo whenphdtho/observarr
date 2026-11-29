@@ -84,6 +84,15 @@ docker compose -f deploy/docker-compose.yml up -d
 Images are multi-arch (amd64, arm64). Tags, upgrades and pinning by digest:
 [Releases and versions](docs/deploy.md#releases-and-versions). To build from source, `docker build -t observarr .`.
 
+**Run from source** (needs Go and Node.js):
+
+```sh
+make build   # builds the web UI, then the binary with it embedded
+OBSERVARR_DATA=./data OBSERVARR_INSECURE_COOKIES=1 ./observarr
+```
+
+Then open `http://localhost:9898`; the setup token is in the log and in `data/setup-token`.
+
 **Verify the image** was built by this repository's release workflow:
 
 ```sh

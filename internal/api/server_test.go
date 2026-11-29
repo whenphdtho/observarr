@@ -172,6 +172,7 @@ func newClientFor(c *client) *client {
 }
 
 func TestLoginLockout(t *testing.T) {
+	t.Parallel()
 	c := newServer(t, config.Config{})
 	c.do("POST", "/api/setup", adminSetup, nil)
 	for i := 0; i < auth.MaxAttempts; i++ {
@@ -184,6 +185,7 @@ func TestLoginLockout(t *testing.T) {
 }
 
 func TestProxyCreatedUserHasNoPassword(t *testing.T) {
+	t.Parallel()
 	trusted := config.Config{TrustedProxies: []netip.Prefix{netip.MustParsePrefix("127.0.0.1/32")}, ProxyAuth: true, ProxyUserHeader: "Remote-User"}
 	c := newServer(t, trusted)
 	c.do("POST", "/api/setup", adminSetup, nil)
@@ -299,6 +301,24 @@ func TestUIRoutes(t *testing.T) {
 	}
 	if code, _, _ := c.do("POST", "/", "", nil); code != 405 {
 		t.Fatalf("POST to a UI path = %d, want 405", code)
+	}
+}
+
+// A binary built without its web UI says so, on the page, instead of a blank or a 404.
+func TestUIMissing(t *testing.T) {
+	c := newServer(t, config.Config{}, func(s *Server) { s.UI = fstest.MapFS{".gitkeep": {}} })
+	if UIBuilt(c.srv.UI) {
+		t.Fatal("an empty build counts as built")
+	}
+	resp, err := c.http.Get(c.base + "/")
+	if err != nil {
+		t.Fatal(err)
+	}
+	body, _ := io.ReadAll(resp.Body)
+	resp.Body.Close()
+	if resp.StatusCode != 503 || !strings.HasPrefix(resp.Header.Get("Content-Type"), "text/plain") ||
+		string(body) != UIMissing+".\n" {
+		t.Fatalf("GET / without a UI = %d %q %q", resp.StatusCode, resp.Header.Get("Content-Type"), body)
 	}
 }
 

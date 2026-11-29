@@ -118,7 +118,8 @@ release with static binaries (linux/amd64, linux/arm64, darwin/arm64) and a `SHA
 
 `1.4` follows patch releases, `1` follows minor ones too, and `latest` follows everything that is not a
 prerelease. While the version is 0.x, a minor release may change behaviour, so `:0` moves faster than a later
-`:1` will; pin `0.Y` if you want only fixes.
+`:1` will; pin `0.Y` if you want only fixes. The README's quick start uses `:latest` to try Observarr out, while
+the compose file pins the major version (`:0`), so a lasting install never moves to a new major version unseen.
 
 **Upgrading.** Pull and recreate the container:
 

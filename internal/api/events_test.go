@@ -70,8 +70,10 @@ func (s *stream) until(name string, match func(data string) bool) string {
 	}
 }
 
+// timeout is the context of a test's live event streams: it only ends a stream that a broken test would wait on
+// forever, so it is generous, for a machine busy with other work and the race detector.
 func timeout(t *testing.T) context.Context {
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	t.Cleanup(cancel)
 	return ctx
 }

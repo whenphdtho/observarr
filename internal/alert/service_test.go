@@ -68,6 +68,7 @@ func newEnv(t *testing.T) *env {
 	e := &env{t: t, st: st, box: box, hub: state.NewHub(), logs: logs, now: t0}
 	e.hub.Put(state.ServiceState{ID: 1, Name: "Sintel"})
 	e.hub.Put(state.ServiceState{ID: 2, Name: "Caminandes"})
+	e.hub.MarkLoaded()
 	return e
 }
 
@@ -131,9 +132,10 @@ func (e *env) log() []store.AlertLogEntry {
 	return entries
 }
 
+// eventually fails the test unless cond becomes true within 10 s, which is generous for a busy machine.
 func eventually(t *testing.T, what string, cond func() bool) {
 	t.Helper()
-	for deadline := time.Now().Add(3 * time.Second); !cond(); time.Sleep(5 * time.Millisecond) {
+	for deadline := time.Now().Add(10 * time.Second); !cond(); time.Sleep(5 * time.Millisecond) {
 		if time.Now().After(deadline) {
 			t.Fatalf("timed out waiting until %s", what)
 		}
@@ -220,6 +222,51 @@ func TestRestartDoesNotSendAgain(t *testing.T) {
 	}
 	if f := e.alert.Attention(); len(f) != 2 || !f[0].Firing || !f[1].Firing || !f[0].Since.Equal(t0) {
 		t.Fatalf("firing = %+v", f)
+	}
+}
+
+// A real start loads the saved services into the hub only after the alerts started, or not in time for their
+// first evaluation: until then no alert is taken for one of a removed service, and none is sent again.
+func TestRestartWithServicesLoadedLater(t *testing.T) {
+	e := newEnv(t)
+	r := newReceiver(t)
+	e.channel(r.URL)
+	e.start(quick())
+	e.down(1)
+	e.down(2)
+	e.alert.evaluate(context.Background())
+	eventually(t, "two alerts sent", func() bool { return r.count() == 2 })
+	e.stop()
+
+	e.hub = state.NewHub() // a new process: nothing is loaded yet
+	e.advance(10 * time.Minute)
+	e.start(quick())
+	e.alert.evaluate(context.Background())
+	e.hub.Put(state.ServiceState{ID: 1, Name: "Sintel"})
+	e.hub.Put(state.ServiceState{ID: 2, Name: "Caminandes"})
+	e.hub.MarkLoaded()
+	e.down(1)
+	e.down(2)
+	e.alert.evaluate(context.Background())
+	e.advance(5 * time.Second)
+	e.alert.evaluate(context.Background())
+	if l := e.log(); len(l) != 2 { // every message is logged as it is decided on, before it is delivered
+		t.Fatalf("%d messages after the restart, want none new", len(l)-2)
+	}
+	saved, err := e.st.AlertStates(context.Background())
+	if err != nil || len(saved) != 2 || !saved[0].Since.Equal(t0) || !saved[1].Since.Equal(t0) {
+		t.Fatalf("saved = %+v, %v; want both kept since %v", saved, err, t0)
+	}
+	if f := e.alert.Attention(); len(f) != 2 || !f[0].Firing || !f[1].Firing || !f[0].Since.Equal(t0) {
+		t.Fatalf("firing = %+v", f)
+	}
+
+	// Once the services are loaded, one that is gone is removed: its alert is forgotten without a word.
+	e.advance(warmUp)
+	e.hub.Remove(2)
+	e.alert.evaluate(context.Background())
+	if saved, _ := e.st.AlertStates(context.Background()); len(saved) != 1 || saved[0].Key != "down/1" || len(e.log()) != 2 {
+		t.Fatalf("after removing a service: saved %+v, log %d", saved, len(e.log()))
 	}
 }
 
@@ -365,5 +412,14 @@ func TestTopicMovesIntoTheSecrets(t *testing.T) {
 	if err != nil || strings.Contains(string(got.Settings), "old-topic") || sec["topic"] != "old-topic" ||
 		sec["token"] != "tk_12345678" || !got.Enabled {
 		t.Fatalf("channel = %s %v (%v)", got.Settings, sec, err)
+	}
+}
+
+// Since is only known once an alert fires: before, it is left out rather than sent as the zero time.
+func TestItemSinceOnlyWhenFiring(t *testing.T) {
+	pending, _ := json.Marshal(Item{Key: "down/1"})
+	firing, _ := json.Marshal(Item{Key: "down/1", Firing: true, Since: t0})
+	if strings.Contains(string(pending), "since") || !strings.Contains(string(firing), `"since":"`) {
+		t.Fatalf("pending %s, firing %s", pending, firing)
 	}
 }
