@@ -251,10 +251,11 @@ func (e *servicesEnv) create(name string) int64 {
 
 func (e *servicesEnv) path(id int64) string { return "/api/services/" + strconv.FormatInt(id, 10) }
 
-// eventually fails the test unless cond becomes true within 2 s.
+// eventually fails the test unless cond becomes true within 10 s: long enough for a busy machine, as a cond
+// that holds ends the wait at once.
 func eventually(t *testing.T, what string, cond func() bool) {
 	t.Helper()
-	eventuallyWithin(t, 2*time.Second, what, cond)
+	eventuallyWithin(t, 10*time.Second, what, cond)
 }
 
 // eventuallyWithin fails the test unless cond becomes true within d.

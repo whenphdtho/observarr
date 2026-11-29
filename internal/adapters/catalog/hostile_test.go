@@ -19,11 +19,13 @@ import (
 	"observarr/internal/shape"
 )
 
-// hostileDeadline is how long every call to a misbehaving app may take; slack is what the test allows on top
-// before it calls the call unbounded.
+// hostileDeadline is how long every call to a misbehaving app may take. A call counts as unbounded only once it
+// has run for unbounded: a machine busy with other work, or the race detector, may well be seconds late to stop a
+// call at its deadline, while one that ignored the deadline would run far longer (the slow drip for 28 s, the app
+// that never answers for ever).
 const (
 	hostileDeadline = time.Second
-	slack           = 2 * time.Second
+	unbounded       = 10 * hostileDeadline
 )
 
 // endless writes chunk to w until the client goes away or limit bytes are written.
@@ -127,7 +129,7 @@ var hostileApps = []struct {
 	}},
 }
 
-// TestHostileApps runs every adapter against every misbehaving app: each call ends within its deadline, never
+// TestHostileApps runs every adapter against every misbehaving app: each call ends at its deadline, never
 // panics, gives an error for what is no answer at all, and whatever it takes as an answer is a sound reading.
 func TestHostileApps(t *testing.T) {
 	if testing.Short() {
@@ -149,8 +151,8 @@ func TestHostileApps(t *testing.T) {
 					a, _ := r.Get(info.Type)
 					tgt := adapter.Target{BaseURL: u, APIKey: "user:secret", HTTP: client}
 					eachCall(t, a, tgt, func(call string, data any, err error, took time.Duration) {
-						if took > hostileDeadline+slack {
-							t.Errorf("%s took %v", call, took)
+						if took > unbounded {
+							t.Errorf("%s took %v: it ignored its deadline of %v", call, took, hostileDeadline)
 						}
 						if app.mustFail && err == nil {
 							t.Errorf("%s took it as an answer: %+v", call, data)

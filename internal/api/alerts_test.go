@@ -261,6 +261,7 @@ func TestAlertRules(t *testing.T) {
 }
 
 func TestSettingsRoundTripWithAlertChannels(t *testing.T) {
+	t.Parallel()
 	src := newServicesEnv(t, withAlerts(t))
 	srv, _ := hook(t)
 	id := src.addHook(srv.URL, "Hook")
@@ -340,6 +341,7 @@ func sealedFile(t *testing.T, listed []string, sec map[string]string) []byte {
 // A settings file is never trusted to send alerts: an imported channel is off until a test from here got
 // through, and the secrets it brings are exactly the ones it lists, checked as if entered by hand.
 func TestImportedChannelsAreOffAndChecked(t *testing.T) {
+	t.Parallel()
 	e := newServicesEnv(t, withAlerts(t))
 	// A file without keys whose email channel was on: imported, but off.
 	bare := []byte(`{"format":"observarr-settings","version":2,"services":[],"dismissed":[],"secrets":null,` +

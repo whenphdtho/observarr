@@ -98,6 +98,7 @@ func TestLoginNeedsHTTPS(t *testing.T) {
 }
 
 func TestLoginLockoutMessage(t *testing.T) {
+	t.Parallel()
 	c := newServer(t, config.Config{})
 	c.do("POST", "/api/setup", adminSetup, nil)
 	for range auth.MaxAttempts {
@@ -155,6 +156,7 @@ func TestProxyAuthRefusesDirectPeers(t *testing.T) {
 }
 
 func TestFailuresAuditedPerUserUntilALogin(t *testing.T) {
+	t.Parallel()
 	c := newServer(t, config.Config{})
 	c.do("POST", "/api/setup", adminSetup, nil)
 	fail := func(name string) {
@@ -180,6 +182,7 @@ func TestFailuresAuditedPerUserUntilALogin(t *testing.T) {
 }
 
 func TestFailuresAuditedOncePerWindow(t *testing.T) {
+	t.Parallel()
 	c := newServer(t, config.Config{})
 	wrongToken := `{"name":"admin","password":"a long enough password","token":"WRONGWRONGWRONGWRONG"}`
 	for range 3 {

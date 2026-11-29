@@ -172,6 +172,7 @@ func newClientFor(c *client) *client {
 }
 
 func TestLoginLockout(t *testing.T) {
+	t.Parallel()
 	c := newServer(t, config.Config{})
 	c.do("POST", "/api/setup", adminSetup, nil)
 	for i := 0; i < auth.MaxAttempts; i++ {
@@ -184,6 +185,7 @@ func TestLoginLockout(t *testing.T) {
 }
 
 func TestProxyCreatedUserHasNoPassword(t *testing.T) {
+	t.Parallel()
 	trusted := config.Config{TrustedProxies: []netip.Prefix{netip.MustParsePrefix("127.0.0.1/32")}, ProxyAuth: true, ProxyUserHeader: "Remote-User"}
 	c := newServer(t, trusted)
 	c.do("POST", "/api/setup", adminSetup, nil)

@@ -49,6 +49,7 @@ func TestSecurityNeedsSession(t *testing.T) {
 }
 
 func TestSecurityFailedSignInsAndLockouts(t *testing.T) {
+	t.Parallel()
 	c := newServer(t, config.Config{})
 	c.do("POST", "/api/setup", adminSetup, nil)
 	ctx := context.Background()

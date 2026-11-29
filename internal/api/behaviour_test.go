@@ -13,6 +13,7 @@ import (
 // Sending a channel's settings or secrets again, as they are saved, changes nothing: the channel stays tested and
 // on. Only a real change needs a new test.
 func TestUnchangedChannelStaysOn(t *testing.T) {
+	t.Parallel()
 	e := newServicesEnv(t, withAlerts(t))
 	srv, _ := hook(t)
 	id := e.addHook(srv.URL, "Hook")
@@ -93,6 +94,7 @@ func TestSetupRefusesGuessablePasswords(t *testing.T) {
 
 // A request refused before any password was checked is no failed login: it does not count towards the lockout.
 func TestRefusedRequestsAreNoFailedLogins(t *testing.T) {
+	t.Parallel()
 	c := newServer(t, config.Config{})
 	c.do("POST", "/api/setup", adminSetup, nil)
 	c.do("POST", "/api/logout", "", nil)
@@ -167,6 +169,7 @@ func TestAttentionIsKnownWithoutAnyChange(t *testing.T) {
 // Adding alongside keeps the alert rules set on this server, and a server that never had any set takes the
 // file's; the preview says which it will be.
 func TestAddAlongsideRestoresRulesWhereNoneAreSet(t *testing.T) {
+	t.Parallel()
 	src := newServicesEnv(t, withAlerts(t))
 	src.create("App")
 	r := alert.DefaultRules()

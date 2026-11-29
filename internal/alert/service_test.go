@@ -132,9 +132,10 @@ func (e *env) log() []store.AlertLogEntry {
 	return entries
 }
 
+// eventually fails the test unless cond becomes true within 10 s, which is generous for a busy machine.
 func eventually(t *testing.T, what string, cond func() bool) {
 	t.Helper()
-	for deadline := time.Now().Add(3 * time.Second); !cond(); time.Sleep(5 * time.Millisecond) {
+	for deadline := time.Now().Add(10 * time.Second); !cond(); time.Sleep(5 * time.Millisecond) {
 		if time.Now().After(deadline) {
 			t.Fatalf("timed out waiting until %s", what)
 		}

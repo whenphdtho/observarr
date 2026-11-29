@@ -131,6 +131,7 @@ func TestSettingsRoundTrip(t *testing.T) {
 }
 
 func TestSettingsWrongPassphraseImportsNothing(t *testing.T) {
+	t.Parallel()
 	src := newServicesEnv(t)
 	file := src.exported(withKeys)
 	dst := newServicesEnv(t)
@@ -159,6 +160,7 @@ func TestSettingsWrongPassphraseImportsNothing(t *testing.T) {
 }
 
 func TestSettingsWrongPassphrasesAreLimited(t *testing.T) {
+	t.Parallel()
 	src := newServicesEnv(t)
 	file := src.exported(withKeys)
 	for range auth.MaxAttempts {
@@ -170,6 +172,7 @@ func TestSettingsWrongPassphrasesAreLimited(t *testing.T) {
 }
 
 func TestSettingsTamperedFileIsRefused(t *testing.T) {
+	t.Parallel()
 	src := newServicesEnv(t)
 	file := src.exported(withKeys)
 	var f backup.File
@@ -283,6 +286,7 @@ func TestSettingsImportValidates(t *testing.T) {
 
 // A replacing import that fails midway changes nothing: the saved services stay, and keep being polled.
 func TestSettingsReplaceIsOneTransaction(t *testing.T) {
+	t.Parallel()
 	src := newServicesEnv(t)
 	file := src.exported(withKeys)
 	dst := newServicesEnv(t)
@@ -353,6 +357,7 @@ func (e *servicesEnv) export(body string) (int, string) {
 }
 
 func TestSettingsExportWithKeysNeedsThePassword(t *testing.T) {
+	t.Parallel()
 	e := newServicesEnv(t)
 	e.create("Alpha")
 	wrong := `{"passphrase":"` + passphrase + `","password":"not the password"}`
@@ -392,6 +397,7 @@ func TestSettingsExportWithKeysNeedsThePassword(t *testing.T) {
 
 // Neither the file nor the audit log nor the server log ever holds a key, the passphrase or the password.
 func TestSettingsSecretsStayOutOfFilesAuditAndLog(t *testing.T) {
+	t.Parallel()
 	src := newServicesEnv(t)
 	file := src.exported(withKeys)
 	if strings.Contains(string(file), testKey) {
@@ -415,6 +421,7 @@ func TestSettingsSecretsStayOutOfFilesAuditAndLog(t *testing.T) {
 
 // A file whose encrypted keys were cut out still imports, without keys, and says which keys are missing.
 func TestSettingsFileWithoutItsSecretsImportsNoKeys(t *testing.T) {
+	t.Parallel()
 	src := newServicesEnv(t)
 	var f map[string]any
 	if err := json.Unmarshal(src.exported(withKeys), &f); err != nil {
@@ -442,6 +449,7 @@ func TestSettingsFileWithoutItsSecretsImportsNoKeys(t *testing.T) {
 }
 
 func TestSettingsImportRefusesTooManyDismissedFinds(t *testing.T) {
+	t.Parallel()
 	e := newServicesEnv(t)
 	file := func(n int) []byte {
 		f := backup.File{Format: backup.Format, Version: backup.Version, Services: []backup.Service{}}
