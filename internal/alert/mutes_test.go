@@ -10,6 +10,7 @@ import (
 
 	"observarr/internal/collect"
 	"observarr/internal/shape"
+	"observarr/internal/state"
 	"observarr/internal/store"
 	"observarr/internal/system"
 )
@@ -367,10 +368,10 @@ func TestMuteEndsWhenItsKeyStandsForAnotherProblem(t *testing.T) {
 	}
 	e.alert.mu.Lock()
 	defer e.alert.mu.Unlock()
-	if ended, _ := e.alert.settleMutes(e.clock(), []Condition{a}, map[string]bool{"1/queue": true}); len(ended) != 0 {
+	if ended, _ := e.alert.settleMutes(e.clock(), []Condition{a}, map[string]bool{"1/queue": true}, true); len(ended) != 0 {
 		t.Fatalf("the same problem ended its mute: %q", ended)
 	}
-	if ended, _ := e.alert.settleMutes(e.clock(), []Condition{b}, map[string]bool{"1/queue": true}); len(ended) != 1 || len(e.alert.mutes) != 0 {
+	if ended, _ := e.alert.settleMutes(e.clock(), []Condition{b}, map[string]bool{"1/queue": true}, true); len(ended) != 1 || len(e.alert.mutes) != 0 {
 		t.Fatalf("another problem under the key kept the mute: ended %q", ended)
 	}
 }
@@ -418,5 +419,34 @@ func TestMuteSurvivesARestart(t *testing.T) {
 	e.eval(2 * time.Minute)
 	if n := e.savedMutes(); n != 1 { // the ended one of down/9 is left to upkeep
 		t.Fatalf("%d mutes saved", n)
+	}
+}
+
+// A mute whose condition has not shown since a start is not over while the saved services are not loaded yet:
+// its service may just not be in the hub.
+func TestMuteWaitsForTheServicesAfterARestart(t *testing.T) {
+	e := newEnv(t)
+	e.start(quick())
+	e.down(1)
+	e.eval(0)
+	until, err := e.alert.Mute(context.Background(), "down/1", 8*time.Hour, "alex")
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.stop()
+
+	e.hub = state.NewHub()
+	e.start(quick())
+	e.eval(2 * warmUp)
+	e.eval(2 * resolveAfter)
+	if n := e.savedMutes(); n != 1 {
+		t.Fatalf("%d mutes saved before the services were loaded, want 1", n)
+	}
+	e.hub.Put(state.ServiceState{ID: 1, Name: "Sintel"})
+	e.hub.MarkLoaded()
+	e.down(1)
+	e.eval(0)
+	if it := e.item("down/1"); !it.MutedUntil.Equal(until) || len(e.events()) != 1 {
+		t.Fatalf("after the services were loaded: %+v, events %q", it, e.events())
 	}
 }

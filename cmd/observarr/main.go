@@ -66,7 +66,11 @@ func main() {
 func run(cfg config.Config, log *slog.Logger) error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	return serve(ctx, stop, cfg, log)
+}
 
+// serve runs Observarr until ctx ends; stop ends ctx.
+func serve(ctx context.Context, stop context.CancelFunc, cfg config.Config, log *slog.Logger) error {
 	unlock, err := prepareDataDir(cfg.DataDir)
 	if err != nil {
 		return err
@@ -125,10 +129,6 @@ func run(cfg config.Config, log *slog.Logger) error {
 
 	alerts := alert.New(alert.Config{Store: st, Box: box, Hub: hub, System: sampler.Snapshot,
 		Security: func() alert.SecurityState { return securityState(limiter) }, Deps: alert.DefaultDeps(), Log: log})
-	if err := alerts.Start(ctx); err != nil {
-		return fmt.Errorf("start alerts: %w", err)
-	}
-	defer func() { stop(); alerts.Wait() }() // runs before st.Close: no delivery outlives the store
 
 	server := &api.Server{
 		Log:            log,
@@ -152,6 +152,11 @@ func run(cfg config.Config, log *slog.Logger) error {
 	if err := server.StartServices(); err != nil {
 		return fmt.Errorf("start services: %w", err)
 	}
+	// After the saved services are in the hub: the alerts' first evaluation would else take them for removed.
+	if err := alerts.Start(ctx); err != nil {
+		return fmt.Errorf("start alerts: %w", err)
+	}
+	defer func() { stop(); alerts.Wait() }() // runs before st.Close: no delivery outlives the store
 	// Every request's context ends right before Shutdown: live event streams never finish on their own, and
 	// Shutdown would otherwise wait for them until its timeout.
 	requests, endRequests := context.WithCancel(context.Background())

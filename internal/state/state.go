@@ -69,6 +69,7 @@ type Hub struct {
 	// changed holds a signal after any event, for the one consumer of Changed. It is not a subscriber: it neither
 	// counts in Watchers nor can it be dropped.
 	changed chan struct{}
+	loaded  bool // the saved services are in; see MarkLoaded
 }
 
 // entry is a service's state plus the bookkeeping Record needs for change detection.
@@ -118,6 +119,21 @@ func (h *Hub) Put(s ServiceState) {
 	e.state.Container = cloneBrief(s.Container)
 
 	h.emitLocked(Event{Type: "service", Service: cloneState(e.state)})
+}
+
+// MarkLoaded records that the Hub holds every saved service: from then on, a service it does not hold has been
+// removed. Before, it may just not be loaded yet.
+func (h *Hub) MarkLoaded() {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.loaded = true
+}
+
+// Loaded reports whether MarkLoaded was called.
+func (h *Hub) Loaded() bool {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	return h.loaded
 }
 
 // Remove deletes a service's state. It emits a "removed" event; a removal of an id the Hub

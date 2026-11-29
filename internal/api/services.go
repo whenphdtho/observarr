@@ -323,7 +323,8 @@ func (s *Server) deleteService(w http.ResponseWriter, r *http.Request, sess stor
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// StartServices shows every saved service in the hub and starts polling it. Call it once, before serving.
+// StartServices shows every saved service in the hub and starts polling it. Call it once, before serving and
+// before the alerts start: until then, the alerts take no service for removed.
 func (s *Server) StartServices() error {
 	svcs, err := s.Store.Services(s.Context)
 	if err != nil {
@@ -332,6 +333,7 @@ func (s *Server) StartServices() error {
 	for _, svc := range svcs {
 		s.startSaved(svc)
 	}
+	s.Hub.MarkLoaded()
 	return nil
 }
 

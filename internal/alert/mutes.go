@@ -100,9 +100,12 @@ func (s *Service) Unmute(ctx context.Context, key string) (bool, error) {
 //   - one whose condition has been over for resolveAfter, which the engine then forgets without a word. A single
 //     reading without it is not the end: a condition that comes back within that time is still muted.
 //
+// A mute loaded at the start whose condition never showed is over only once the saved services are in the hub
+// (loaded) and the warm-up has passed: before, its service may just not be loaded or read yet.
+//
 // It returns the keys of the mutes ended, to remove from the store, and of the firing alerts forgotten. Callers
 // hold s.mu.
-func (s *Service) settleMutes(now time.Time, conds []Condition, known map[string]bool) (ended, forgotten []string) {
+func (s *Service) settleMutes(now time.Time, conds []Condition, known map[string]bool, loaded bool) (ended, forgotten []string) {
 	byKey := make(map[string]*Condition, len(conds))
 	for i := range conds {
 		byKey[conds[i].Key] = &conds[i]
@@ -121,7 +124,7 @@ func (s *Service) settleMutes(now time.Time, conds []Condition, known map[string
 			continue
 		// Gone: over if what it was read from was read again without it. After a start that is not known yet;
 		// once the data has come in, a mute whose condition never showed is over too.
-		case m.seen && known[m.scope], !m.seen && now.Sub(s.started) >= warmUp:
+		case m.seen && known[m.scope], !m.seen && loaded && now.Sub(s.started) >= warmUp:
 			if m.gone.IsZero() {
 				m.gone = now
 			}

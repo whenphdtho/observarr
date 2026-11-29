@@ -209,9 +209,15 @@ func (s *Service) evaluate(ctx context.Context) {
 	if s.cfg.Security != nil {
 		in.Security = s.cfg.Security()
 	}
-	services := make(map[int64]bool, len(in.Services))
-	for _, svc := range in.Services {
-		services[svc.ID] = true
+	// Before the saved services are in the hub, a service missing from it may not be loaded yet: nil, none is
+	// taken for removed.
+	loaded := s.cfg.Hub.Loaded()
+	var services map[int64]bool
+	if loaded {
+		services = make(map[int64]bool, len(in.Services))
+		for _, svc := range in.Services {
+			services[svc.ID] = true
+		}
 	}
 
 	s.mu.Lock()
@@ -219,7 +225,7 @@ func (s *Service) evaluate(ctx context.Context) {
 	// Every rule is evaluated for the attention list; the engine gets the ones switched on.
 	all, known := Evaluate(in, r.everyRule())
 	conds := slices.DeleteFunc(slices.Clone(all), func(c Condition) bool { return !r.on(c.Rule) })
-	ended, forgotten := s.settleMutes(now, all, known)
+	ended, forgotten := s.settleMutes(now, all, known, loaded)
 	s.engine.Muted = make(map[string]bool, len(s.mutes))
 	for key := range s.mutes {
 		s.engine.Muted[key] = true

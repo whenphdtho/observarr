@@ -77,8 +77,9 @@ func NewEngine(now time.Time, saved []Saved) *Engine {
 	return e
 }
 
-// Step takes one evaluation: the conditions now, the scopes that were read and the services that exist. It
-// returns the messages to send, the firing alerts to save and the keys of those to forget.
+// Step takes one evaluation: the conditions now, the scopes that were read and the services that exist, nil while
+// those are not known yet (no service then counts as removed). It returns the messages to send, the firing alerts
+// to save and the keys of those to forget.
 func (e *Engine) Step(now time.Time, r Rules, conds []Condition, known map[string]bool, services map[int64]bool) (
 	notes []Note, put []Saved, del []string) {
 	present := make(map[string]bool, len(conds))
@@ -123,9 +124,13 @@ func (e *Engine) Step(now time.Time, r Rules, conds []Condition, known map[strin
 			continue
 		}
 		switch {
-		case !r.on(en.Rule), en.Service != 0 && !services[en.Service]:
-			// Switched off, or its service was removed: forgotten without a word.
-		case !known[en.Scope], en.restored && now.Sub(e.started) < warmUp:
+		case !r.on(en.Rule):
+			// Switched off: forgotten without a word.
+		case en.restored && now.Sub(e.started) < warmUp:
+			continue // the services and the data it was read from are still coming in
+		case en.Service != 0 && services != nil && !services[en.Service]:
+			// Its service was removed: forgotten without a word.
+		case !known[en.Scope]:
 			continue // not read this time: it may well go on
 		case !en.firing:
 			// A blip that never lasted its debounce.
