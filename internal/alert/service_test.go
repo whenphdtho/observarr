@@ -414,3 +414,12 @@ func TestTopicMovesIntoTheSecrets(t *testing.T) {
 		t.Fatalf("channel = %s %v (%v)", got.Settings, sec, err)
 	}
 }
+
+// Since is only known once an alert fires: before, it is left out rather than sent as the zero time.
+func TestItemSinceOnlyWhenFiring(t *testing.T) {
+	pending, _ := json.Marshal(Item{Key: "down/1"})
+	firing, _ := json.Marshal(Item{Key: "down/1", Firing: true, Since: t0})
+	if strings.Contains(string(pending), "since") || !strings.Contains(string(firing), `"since":"`) {
+		t.Fatalf("pending %s, firing %s", pending, firing)
+	}
+}

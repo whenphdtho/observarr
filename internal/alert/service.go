@@ -56,8 +56,8 @@ type Service struct {
 
 // Item is one thing that needs attention now, as the UI lists it: every condition of every rule, before any
 // debounce, whether its alert is switched on or not. Value is the figure that sums it up, if it has one. Firing
-// tells whether it is an alert firing now; Since is when the condition began, known once it fires. MutedUntil is
-// set while the user has it muted: it then sends nothing and is not to be counted.
+// tells whether it is an alert firing now; Since is when the condition began, known once it fires and left out
+// before. MutedUntil is set while the user has it muted: it then sends nothing and is not to be counted.
 type Item struct {
 	Key      string   `json:"key"`
 	Rule     Rule     `json:"rule"`
@@ -72,7 +72,7 @@ type Item struct {
 	Firing   bool     `json:"firing"`
 	// MutedUntil is when its mute ends; left out when it is not muted.
 	MutedUntil time.Time `json:"mutedUntil,omitzero"`
-	Since      time.Time `json:"since"`
+	Since      time.Time `json:"since,omitzero"`
 }
 
 // New returns a Service; Start starts it.
