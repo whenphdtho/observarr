@@ -4,7 +4,7 @@
 
 # Web app
 # node:26-alpine
-FROM --platform=$BUILDPLATFORM node@sha256:e18c3ccdf7d71619990b0e85639f506e2028a95410999cab24cc373cbd10e0ac AS ui
+FROM --platform=$BUILDPLATFORM node@sha256:f8e5d4bb28fa55c74f1345166a082a10b7c68f22304350c1ce0d18358ae94996 AS ui
 WORKDIR /src/web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci
