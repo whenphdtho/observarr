@@ -26,7 +26,7 @@ RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath -ldflags 
 
 # Runtime: no shell, no package manager, non-root (65532 is distroless's nonroot user)
 # gcr.io/distroless/static-debian13:nonroot
-FROM gcr.io/distroless/static-debian13@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5
+FROM gcr.io/distroless/static-debian13@sha256:4c2cd1dee442c9a99924a378c7c126fac8fef14771579ef567c3f2bdd7a5122a
 COPY --from=build /observarr /usr/local/bin/observarr
 COPY --from=build --chown=65532:65532 /rootfs/ /
 VOLUME /data
