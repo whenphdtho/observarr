@@ -13,7 +13,7 @@ RUN npm run build
 
 # Binary (static, no cgo)
 # golang:1.26.11-alpine
-FROM --platform=$BUILDPLATFORM golang@sha256:205c7636d74e0ffbe3d007162df7d74f859f5a8c8322dfb9f907977686c126cf AS build
+FROM --platform=$BUILDPLATFORM golang@sha256:3e9fdd830830e9c6005d172aefd8a14aa1fd193c9975c6cb244b7810173f6d1a AS build
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
